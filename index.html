@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARIS 1.1</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#0b1020;color:#fff;
+  font-family:Arial,sans-serif;padding:20px;
+}
+.app{max-width:500px;margin:auto}
+h1{color:#70a7ff;text-align:center;font-size:38px}
+.sub{text-align:center;color:#aab5ca}
+.panel{
+  background:#171f33;border:1px solid #34415d;
+  border-radius:16px;padding:18px;margin:16px 0;
+}
+#status{color:#79e0a0;text-align:center}
+input{
+  width:100%;padding:14px;border-radius:10px;
+  border:1px solid #53617d;background:#0b1020;
+  color:white;font-size:16px;margin:8px 0;
+}
+button{
+  padding:13px 16px;border:0;border-radius:10px;
+  background:#2868d7;color:white;font-size:15px;
+  margin:5px;cursor:pointer;
+}
+button.secondary{background:#35435e}
+#reply{line-height:1.6;min-height:45px}
+.small{font-size:12px;color:#aab5ca;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>ARIS</h1>
+  <p class="sub">Personal AI Assistant · Version 1.1</p>
+
+  <div class="panel">
+    <h3>System Status</h3>
+    <p id="status">ARIS is ready.</p>
+    <p class="small">Prototype mode · No AI account connected</p>
+  </div>
+
+  <div class="panel">
+    <h3>Talk to ARIS</h3>
+    <input id="command" placeholder="MASTER, type your command...">
+    <button onclick="sendCommand()">Send</button>
+    <button class="secondary" onclick="listen()">🎙 Speak</button>
+    <button class="secondary" onclick="stopVoice()">Stop Voice</button>
+  </div>
+
+  <div class="panel">
+    <h3>ARIS Response</h3>
+    <p id="reply">Namaste MASTER! ARIS ready hai.</p>
+  </div>
+
+  <div class="panel">
+    <h3>Access Mode</h3>
+    <p id="mode">Mode: MASTER prototype</p>
+    <button class="secondary" onclick="guestMode()">Guest Mode</button>
+    <button class="secondary" onclick="masterMode()">MASTER Mode</button>
+  </div>
+
+  <p class="small">
+    Privacy note: Voice recognition may use an online service.
+    Web searches send your query to the search provider.
+    Do not enter passwords or private information in this demo.
+  </p>
+</div>
+
+<script>
+let currentMode = "MASTER";
+
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  let msg = new SpeechSynthesisUtterance(text);
+  msg.lang = "hi-IN";
+  speechSynthesis.speak(msg);
+}
+
+function respond(text){
+  document.getElementById("reply").textContent = text;
+  speak(text);
+}
+
+function sendCommand(){
+  let input = document.getElementById("command");
+  let cmd = input.value.trim();
+  if(!cmd) return;
+
+  document.getElementById("status").textContent =
+    "Processing command...";
+
+  let lower = cmd.toLowerCase();
+
+  if(lower.includes("time") || lower.includes("samay")){
+    let answer = "MASTER, abhi " +
+      new Date().toLocaleTimeString("en-IN");
+    respond(answer);
+  }
+  else if(lower.includes("date") || lower.includes("tarikh")){
+    let answer = "Aaj ki date " +
+      new Date().toLocaleDateString("en-IN");
+    respond(answer);
+  }
+  else if(lower.startsWith("search ") ||
+          lower.startsWith("google " ) ||
+          lower.includes("search for")){
+    let query = cmd.replace(/^search\s+/i,"")
+                   .replace(/^google\s+/i,"");
+    query = query.replace(/search for/i,"").trim();
+    if(!query) query = cmd;
+    respond("MASTER, web search khol raha hoon.");
+    window.open(
+      "https://www.google.com/search?q=" +
+      encodeURIComponent(query), "_blank"
+    );
+  }
+  else if(lower.includes("guest mode")){
+    guestMode();
+  }
+  else if(lower.includes("master mode")){
+    masterMode();
+  }
+  else{
+    respond("MASTER, ye prototype abhi har sawal ka jawab nahi de sakta. AI connection agle development step mein add hoga.");
+  }
+
+  document.getElementById("status").textContent = "Ready";
+  input.value = "";
+}
+
+function listen(){
+  const SpeechRecognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
+
+  if(!SpeechRecognition){
+    respond("Is browser mein voice recognition supported nahi hai.");
+    return;
+  }
+
+  let recognition = new SpeechRecognition();
+  recognition.lang = "hi-IN";
+  recognition.onstart = () => {
+    document.getElementById("status").textContent =
+      "Listening...";
+  };
+  recognition.onresult = (event) => {
+    document.getElementById("command").value =
+      event.results[0][0].transcript;
+    sendCommand();
+  };
+  recognition.onerror = () => {
+    document.getElementById("status").textContent =
+      "Voice recognition error";
+  };
+  recognition.onend = () => {
+    document.getElementById("status").textContent = "Ready";
+  };
+  recognition.start();
+}
+
+function stopVoice(){
+  speechSynthesis.cancel();
+  document.getElementById("status").textContent = "Voice stopped";
+}
+
+function guestMode(){
+  currentMode = "GUEST";
+  document.getElementById("mode").textContent =
+    "Mode: Guest demo";
+  respond("Guest demo mode on hai. Private access abhi connected nahi hai.");
+}
+
+function masterMode(){
+  currentMode = "MASTER";
+  document.getElementById("mode").textContent =
+    "Mode: MASTER prototype";
+  respond("MASTER mode selected. Secure authentication abhi add nahi hui hai.");
+}
+</script>
+</body>
+</html>
